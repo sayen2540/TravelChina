@@ -280,15 +280,18 @@ function pageMap() {
     <div class="map-tools">${btn(icon('locate') + ' ตำแหน่งของฉัน', 'locate', 'sm')}${btn('แสดงทุกหมุด', 'fitall', 'sm')}</div></div>
   <div class="card"><div class="card-head"><h3>${ui.mapDay ? thDate(ui.mapDay) + ' • ' + esc(days.find(d => d.date === ui.mapDay).title) : 'ทุกสถานที่'}</h3><span class="pill">${pts.length} จุด</span></div>
     <ul class="plist">${pts.map((p, i) => `<li data-action="mapfocus" data-id="${p.id}"><span class="num" style="background:${col(p)}">${ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num}</span><div><b>${esc(p.name)}</b> <span class="zh">${esc(p.zh)}</span><small>${esc(p.note)}${p.route ? '' : ' • จุดเสริม'}</small></div></li>`).join('')}</ul>
-    <p class="tiny">แผนที่: © OpenStreetMap contributors / Esri • เปลี่ยนชั้นแผนที่ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>`;
+    <p class="tiny">แผนที่ภาษาอังกฤษ: Esri • เปลี่ยนเป็นดาวเทียมหรือภาษาท้องถิ่น (จีน) ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>`;
 }
 function initMap() {
   const el = $('#map'); if (!el || !window.L) { if (el) el.innerHTML = '<div class="map-offline">โหลดแผนที่ไม่ได้</div>'; return; }
   LM = L.map(el, { zoomControl: true, attributionControl: true });
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
-  const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' });
+  const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors' });
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri' });
-  osm.addTo(LM); L.control.layers({ 'OpenStreetMap': osm, 'Esri Street': esri, 'ดาวเทียม': sat }, null, { position: 'topright' }).addTo(LM);
+  const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+  const satEn = L.layerGroup([sat, labels]);
+  const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors' });
+  topo.addTo(LM); L.control.layers({ 'English': topo, 'English (ถนนเด่น)': esri, 'ดาวเทียม + English': satEn, 'ภาษาท้องถิ่น (OSM 中文)': osm }, null, { position: 'topright' }).addTo(LM);
   const pts = mapPts(); LMarks = {};
   pts.forEach((p, i) => {
     const c = dayColor[ui.mapDay || p.days[0]], label = ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num;

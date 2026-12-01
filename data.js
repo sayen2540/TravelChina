@@ -265,3 +265,13 @@ export const sights = [
   {"id": "blue", "city": "HK", "area": "Wan Chai", "name": "Blue House", "zh": "藍屋", "th": "บ้านสีฟ้า (Blue House)", "tags": ["ประวัติศาสตร์", "ถ่ายรูป"], "desc": "ตึกแถวเก่ายุคอาณานิคมทาสีฟ้าสด ใกล้ร้านเก่าและตลาดในหวันไจ๋", "station": "Wan Chai · Exit A3", "fee": "ฟรี", "time": "30 นาที", "hours": "ภายนอกดูได้ตลอด • ห้องนิทรรศการ ~10:00–18:00", "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Blue_House%2C_Hong_Kong.jpg/500px-Blue_House%2C_Hong_Kong.jpg", "big": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a6/Blue_House%2C_Hong_Kong.jpg/3840px-Blue_House%2C_Hong_Kong.jpg", "mp": "blue"},
   {"id": "buddha", "city": "HK", "area": "Lantau", "name": "Tian Tan Buddha (Big Buddha)", "zh": "天壇大佛", "th": "พระใหญ่เทียนถาน", "tags": ["วัด / ไหว้พระ", "วิวธรรมชาติ"], "desc": "พระพุทธรูปสำริดองค์ใหญ่บนเขา Ngong Ping ขึ้นกระเช้า Ngong Ping 360 จาก Tung Chung ใช้เวลาครึ่งวัน", "station": "Tung Chung · Exit B + กระเช้า", "fee": "ฟรี (กระเช้าเสียเงิน)", "time": "ครึ่งวัน", "hours": "ประมาณ 10:00–17:30", "img": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Tian_Tan_Buddha_2023081302.jpg/500px-Tian_Tan_Buddha_2023081302.jpg", "big": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Tian_Tan_Buddha_2023081302.jpg/3840px-Tian_Tan_Buddha_2023081302.jpg", "mp": null}
 ];
+
+// Curated multi-stop routes built from `sights` ids
+export const sightRoutes = [
+  { id: 'r-futian', city: 'SZ', name: 'ฟูเถียนครึ่งวัน • วิวเมืองใจกลางเซินเจิ้น', desc: 'เดินขึ้นเขาเหลียนฮวาดูวิว ลงมาจัตุรัส Civic Center ขึ้นตึกผิงอัน แล้วจบที่หัวเฉียงเป่ย', stops: ['lianhua', 'civic', 'pingan', 'hqb'] },
+  { id: 'r-nanshan', city: 'SZ', name: 'หนานซาน • เมืองเก่า ศิลปะ และริมอ่าวยามค่ำ', desc: 'เริ่มที่เมืองเก่าหนานโถว แวะ OCT Loft แล้วไปเดินเล่นริมอ่าวจนถึงไฟกลางคืนที่ Talent Park', stops: ['nantou', 'oct', 'szbay', 'talent'] },
+  { id: 'r-luohu', city: 'SZ', name: 'ธรรมชาติและวัดบนเขาอู๋ถง', desc: 'สวนพฤกษศาสตร์ Fairy Lake แล้วเดินขึ้นวัดหงฝ่า เหมาะช่วงเช้าอากาศเย็น', stops: ['fairy', 'hongfa'] },
+  { id: 'r-central', city: 'HK', name: 'Central & Sheung Wan • ย่านเก่าถึงยอดเขา', desc: 'วัดหมานโหมว PMQ และ Tai Kwun แล้วขึ้นบันไดเลื่อน ปิดท้ายด้วยวิวพระอาทิตย์ตกที่ The Peak', stops: ['manmo', 'pmq', 'taikwun', 'escalator', 'peak'] },
+  { id: 'r-kowloon', city: 'HK', name: 'West Kowloon & TST • พิพิธภัณฑ์ถึงโชว์แสงสี', desc: 'พิพิธภัณฑ์พระราชวังและ M+ ช่วงกลางวัน เดินริมอ่าวรอโชว์ 20:00 แล้วไปตลาดกลางคืน', stops: ['palace', 'mplus', 'aos', 'temple'] },
+  { id: 'r-temples', city: 'HK', name: 'วัดดังและช้อปปิ้งมงก๊ก', desc: 'ไหว้พระวัดหวังต้าเซียนและสำนักชีฉีหลินช่วงเช้า บ่ายช้อปถนนรองเท้าและเลดี้ส์มาร์เก็ต', stops: ['wts', 'chilin', 'fys', 'ladies'] }
+];

@@ -152,3 +152,15 @@ dialog{border:0;border-radius:22px;padding:24px;width:min(520px,92vw);box-shadow
 select{font:inherit;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff}
 @media (max-width:1100px){.sights{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.sights{grid-template-columns:1fr}}
+
+.sroutes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sroute{background:var(--pale);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:8px}.sroute h3{margin:0}.sroute p{margin:0;color:#56635f;line-height:1.55}
+.sroute-stops{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:var(--muted)}
+.chip.link{border:1px solid var(--line);background:#fff;cursor:pointer;font:inherit;font-size:.78rem}.chip.link:hover{border-color:var(--green)}
+.fld.search{margin:0 0 12px}.sight [hidden],.sight[hidden]{display:none}
+.sight-hero{width:100%;max-height:260px;object-fit:cover;border-radius:14px;margin-bottom:10px}
+.btn.ghost.full{border:0;color:var(--green);font-weight:700}
+@media (max-width:1100px){.sroutes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.sroutes{grid-template-columns:1fr}}
+[hidden]{display:none!important}
+.sroute-stops .stop{display:inline-flex;align-items:center;gap:6px}

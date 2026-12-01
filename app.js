@@ -1,4 +1,4 @@
-import { trip, days, hkWalk, szGuide, routeFood, foods, foodNote, phrases, checklist, checkCats, sos, sosLinks, places, mapPoints } from './data.js?v=3';
+import { trip, days, hkWalk, szGuide, routeFood, foods, foodNote, phrases, checklist, checkCats, sos, sosLinks, places, mapPoints } from './data.js?v=4';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -183,7 +183,7 @@ function pageTravel() {
     <div class="table">${hkWalk.rows.map(r => `<div class="tr"><div class="td-time"><b>${r[0]}</b><span>${esc(r[1])} ${r[2] ? `<span class="zh">${r[2]}</span>` : ''}</span></div><div class="td-body">${esc(r[3])}<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r[1].split(' → ').pop() + ' Hong Kong')}">${icon('pin')} แผนที่</a></div></div>`).join('')}</div>
     <div class="callout"><b>ขากลับ:</b> ${esc(hkWalk.back)}</div><div class="row wrap">${hkWalk.links.map(l => ext(l[0], l[1], 'sm')).join('')}</div></div>`;
   else if (ui.travelTab === 'sz') body = `<div class="card"><p class="kicker">FIELD GUIDE / 02 • CITY WALK EDITION</p><h2>${szGuide.title}</h2><p class="muted">${esc(szGuide.sub)}</p>
-    ${szGuide.sections.map(s => `<h3 class="sec">${esc(s.head)}</h3><div class="table">${s.rows.map(r => `<div class="tr"><div class="td-time"><b>${esc(r[0])}</b>${r[1] ? `<span class="zh">${esc(r[1])}</span>` : ''}</div><div class="td-body">${esc(r[2])}${r[1] ? `<a class="maplink" target="_blank" rel="noopener" href="https://uri.amap.com/search?keyword=${encodeURIComponent(r[1].split(' / ')[0])}&city=${encodeURIComponent('深圳')}">${icon('pin')} Amap</a>` : ''}</div></div>`).join('')}</div>`).join('')}
+    ${szGuide.sections.map(s => `<h3 class="sec">${esc(s.head)}</h3><div class="table">${s.rows.map(r => `<div class="tr"><div class="td-time"><b>${esc(r[0])}</b>${r[1] ? `<span class="zh">${esc(r[1])}</span>` : ''}</div><div class="td-body">${esc(r[2])}${r[1] ? `<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r[1].split(' / ')[0] + ' 深圳')}">${icon('pin')} Maps</a>` : ''}</div></div>`).join('')}</div>`).join('')}
     <div class="callout">ในจีนแผ่นดินใหญ่ Google Maps ใช้ได้จำกัด แนะนำ Amap (高德地图) และเรียก DiDi ผ่าน Alipay • แสดงชื่อจีนให้คนขับดู</div>
     <div class="row wrap">${szGuide.links.map(l => ext(l[0], l[1], 'sm')).join('')}</div></div>`;
   else if (ui.travelTab === 'talk') body = `<div class="card"><div class="card-head"><div><h2>ประโยคพร้อมเสียง</h2><p class="muted">เซินเจิ้นใช้จีนกลาง • ฮ่องกงใช้กวางตุ้ง (กดที่การ์ดเพื่อฟังเสียง / แตะค้างเพื่อขยายให้คนท้องถิ่นดู)</p></div></div>
@@ -216,8 +216,8 @@ function transitCards() {
     <form data-form="route" class="routeform"><label class="fld">เริ่มต้น<input name="from" list="placelist" placeholder="ว่างไว้ = ตำแหน่งปัจจุบัน" value="${esc(ui.routeFrom || '')}"></label>
     <label class="fld">ปลายทาง<input name="to" list="placelist" required placeholder="${c === 'HK' ? 'เช่น Mong Kok Station' : 'เช่น Nantou Ancient City'}" value="${esc(ui.routeTo || '')}"></label>
     <datalist id="placelist">${allPlaces().map(p => `<option value="${esc(p.name)}">${esc(p.zh)}</option>`).join('')}</datalist>
-    <button class="btn primary full" type="submit" name="app" value="${c === 'HK' ? 'google' : 'amap'}">ค้นเส้นทางออนไลน์ ${c === 'HK' ? '(Google Maps)' : '(Amap 高德)'}</button>
-    <button class="btn full" type="submit" name="app" value="${c === 'HK' ? 'amap' : 'google'}">หรือเปิดด้วย ${c === 'HK' ? 'Amap' : 'Google Maps'}</button></form>
+    <button class="btn primary full" type="submit" name="app" value="google">ค้นเส้นทางออนไลน์ (Google Maps)</button>
+    <button class="btn full" type="submit" name="app" value="amap">สำรอง: เปิดด้วย Amap (ถ้า Google ใช้ไม่ได้ในจีน)</button></form>
     <p class="tiny">${c === 'SZ' ? 'ในจีนแผ่นดินใหญ่ Google ใช้ไม่ได้ถ้าไม่มี VPN/eSIM ต่างประเทศ • ' : ''}เลือกชื่อจากรายการจะได้ตำแหน่งแม่นที่สุด</p></section>
     <section class="card"><h2>ดูภาพรวมก่อนขึ้นรถ</h2><p>แผนที่รถไฟใต้ดินและเครือข่ายรถไฟ เลือกดูแยกตามเมืองได้</p>${btn('เปิดแผนที่รถไฟ', 'railmaps', 'full soft')}${btn(icon('map') + ' ดูเส้นรถไฟบนแผนที่ในแอป', 'railoverlay', 'full', 'style="margin-top:8px"')}</section></div>`;
 }
@@ -234,8 +234,7 @@ function routeUrl(from, to, app) {
 }
 
 function mapUrl(f) {
-  return f.city === 'SZ' ? `https://uri.amap.com/search?keyword=${encodeURIComponent((f.zh || f.name).split(' / ')[0])}&city=${encodeURIComponent('深圳')}`
-    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.name.split(' / ')[0] + ' ' + f.area.split(' / ')[0] + ' Hong Kong')}`;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.name.split(' / ')[0] + ' ' + f.area.split(' / ')[0] + (f.city === 'SZ' ? ' Shenzhen' : ' Hong Kong'))}`;
 }
 function pageFood() {
   const T = { food: 'ร้านอาหาร', tea: 'ร้านชา / คาเฟ่', dessert: 'ร้านขนม' };
@@ -246,7 +245,7 @@ function pageFood() {
   const seg = (key, opts) => `<div class="seg">${opts.map(([k, t]) => `<button data-action="foodf" data-k="${key}" data-v="${k}" class="${ui[key] === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
   const card = f => `<article class="food ${S.visited[f.id] ? 'visited' : ''}"><div class="food-top"><span class="tag ${f.city}">${f.city === 'SZ' ? 'เซินเจิ้น' : 'ฮ่องกง'}</span>${f.must ? '<span class="tag must">★ Must Try</span>' : ''}${f.group ? `<span class="tag ${f.group}">${f.group === 'local' ? 'Local pick' : 'Optional • Famous'}</span>` : ''}</div>
     <h3>${esc(f.name)} ${f.zh ? `<span class="zh">${esc(f.zh)}</span>` : ''}</h3><p>${esc(f.desc)}</p><div class="food-meta"><span>${icon('pin')} ${esc(f.area)}</span><b>${esc(f.price)}</b></div>
-    <div class="food-actions"><button class="icon-btn ${S.fav[f.id] ? 'on' : ''}" data-action="fav" data-id="${f.id}" aria-label="ถูกใจ">${icon('heart')}</button><button class="btn sm ${S.visited[f.id] ? 'primary' : ''}" data-action="visited" data-id="${f.id}">${S.visited[f.id] ? icon('check') + ' ไปแล้ว' : 'ยังไม่ได้ไป'}</button><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(f)}">${f.city === 'SZ' ? 'Amap' : 'Maps'} ${icon('ext')}</a></div></article>`;
+    <div class="food-actions"><button class="icon-btn ${S.fav[f.id] ? 'on' : ''}" data-action="fav" data-id="${f.id}" aria-label="ถูกใจ">${icon('heart')}</button><button class="btn sm ${S.visited[f.id] ? 'primary' : ''}" data-action="visited" data-id="${f.id}">${S.visited[f.id] ? icon('check') + ' ไปแล้ว' : 'ยังไม่ได้ไป'}</button><a class="btn sm" target="_blank" rel="noopener" href="${mapUrl(f)}">Maps ${icon('ext')}</a></div></article>`;
   const groups = Object.keys(T).map(t => { const g = list.filter(f => f.type === t); return g.length ? `<h2 class="section-title">${T[t]} <small>${g.length}</small></h2><div class="foods">${g.map(card).join('')}</div>` : ''; }).join('');
   return head('FOOD LIST • SHENZHEN & HONG KONG', 'ร้านอาหาร • ร้านชา • ร้านขนม', 'เหมาะกับทริป 3–7 ธ.ค. 2026 • ★ = Must Try • กด ♥ เพื่อเก็บร้านที่อยากไป') + `
   <img class="banner" src="img/hero.jpg" alt="Food List: Shenzhen & Hong Kong">
@@ -254,7 +253,7 @@ function pageFood() {
   ${groups || '<div class="card empty">ไม่พบร้านตามตัวกรอง</div>'}
   <div class="callout">${esc(foodNote)}</div>
   <div class="card"><p class="kicker">FIELD GUIDE / 03</p><h2>ร้านอาหารตามเส้นทาง</h2><p class="muted">${esc(routeFood.sub)}</p>
-    ${[['Hong Kong • 4 ธ.ค.', routeFood.hk, 'HK'], ['Shenzhen • 3, 5–6 ธ.ค.', routeFood.sz, 'SZ']].map(([h, rows, c]) => `<h3 class="sec">${h}</h3><div class="table">${rows.map(r => `<div class="tr"><div class="td-time"><b>${esc(r[0])}</b>${r[1] ? `<span class="zh">${esc(r[1])}</span>` : ''}<span>${esc(r[2])}</span></div><div class="td-body">${esc(r[3])}${r[1] ? `<a class="maplink" target="_blank" rel="noopener" href="${c === 'SZ' ? `https://uri.amap.com/search?keyword=${encodeURIComponent(r[1])}&city=${encodeURIComponent('深圳')}` : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r[0] + ' ' + r[2])}`}">${icon('pin')} แผนที่</a>` : ''}</div></div>`).join('')}</div>`).join('')}
+    ${[['Hong Kong • 4 ธ.ค.', routeFood.hk, 'HK'], ['Shenzhen • 3, 5–6 ธ.ค.', routeFood.sz, 'SZ']].map(([h, rows, c]) => `<h3 class="sec">${h}</h3><div class="table">${rows.map(r => `<div class="tr"><div class="td-time"><b>${esc(r[0])}</b>${r[1] ? `<span class="zh">${esc(r[1])}</span>` : ''}<span>${esc(r[2])}</span></div><div class="td-body">${esc(r[3])}${r[1] ? `<a class="maplink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c === 'SZ' ? r[1] + ' 深圳' : r[0] + ' ' + r[2])}">${icon('pin')} แผนที่</a>` : ''}</div></div>`).join('')}</div>`).join('')}
     <div class="callout">${esc(routeFood.note)}</div></div>`;
 }
 
@@ -316,7 +315,7 @@ const gDayUrl = () => { const pts = mapPts().filter(p => p.route), ll = p => `${
 function pageMap() {
   if (ui.mapDay === null) { const st = dayStatus(); ui.mapDay = st.phase === 'during' ? st.d.date : ''; }
   const pts = mapPts(), col = p => dayColor[ui.mapDay || p.days[0]];
-  return head('ONLINE MAP', 'แผนที่ทริป', 'หมุดทุกจุดตามแผน • เส้นทางของแต่ละวัน • กดหมุดเพื่อนำทางด้วย Amap หรือ Google Maps') + `
+  return head('ONLINE MAP', 'แผนที่ทริป', 'หมุดทุกจุดตามแผน • เส้นทางของแต่ละวัน • กดหมุดเพื่อนำทางด้วย Google Maps') + `
   <div class="seg" style="margin-bottom:12px">${[['', 'ทั้งหมด'], ...days.map(d => [d.date, d.num + ' ' + d.city])].map(([k, t]) => `<button data-action="mapfilter" data-day="${k}" class="${ui.mapDay === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   ${ui.mapDay ? '' : `<div class="legend">${days.map(d => `<span><i style="background:${dayColor[d.date]}"></i>${d.num} ${d.dow} ${d.city}</span>`).join('')}</div>`}
   <div class="seg" style="margin-bottom:12px">${[['google', 'Google Maps'], ['app', 'แผนที่แอป (หมุดทุกจุด)']].map(([k, t]) => `<button data-action="mapmode" data-mode="${k}" class="${ui.mapMode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -344,7 +343,7 @@ function initMap() {
   pts.forEach((p, i) => {
     const c = dayColor[ui.mapDay || p.days[0]], label = ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num;
     const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="pin ${p.route ? '' : 'extra'}" style="background:${c}"><b>${label}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -26] }) }).addTo(LM);
-    m.bindPopup(`<div class="pop"><b>${esc(p.name)}</b><span class="zh">${esc(p.zh)}</span><p>${esc(p.note)}</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="${navUrl(p, 'amap')}">Amap</a><a class="btn" target="_blank" rel="noopener" href="${navUrl(p, 'g')}">Google Maps</a></div></div>`);
+    m.bindPopup(`<div class="pop"><b>${esc(p.name)}</b><span class="zh">${esc(p.zh)}</span><p>${esc(p.note)}</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="${navUrl(p, 'g')}">Google Maps</a></div></div>`);
     LMarks[p.id] = m;
   });
   (ui.mapDay ? [ui.mapDay] : days.map(d => d.date)).forEach(d => {

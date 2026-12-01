@@ -83,8 +83,8 @@ export const szGuide = {
   ],
   links: [
     ['Shenzhen Metro', 'https://www.szmc.net/'],
-    ['Fairy Lake', 'https://uri.amap.com/search?keyword=%E4%BB%99%E6%B9%96%E6%A4%8D%E7%89%A9%E5%9B%AD&city=%E6%B7%B1%E5%9C%B3'],
-    ['K11 ECOAST', 'https://uri.amap.com/search?keyword=K11%20ECOAST&city=%E6%B7%B1%E5%9C%B3']
+    ['Fairy Lake', 'https://www.google.com/maps/search/?api=1&query=Fairy%20Lake%20Botanical%20Garden%20Shenzhen'],
+    ['K11 ECOAST', 'https://www.google.com/maps/search/?api=1&query=K11%20ECOAST%20Shenzhen']
   ]
 };
 

@@ -129,3 +129,10 @@ dialog{border:0;border-radius:22px;padding:24px;width:min(520px,92vw);box-shadow
 .plist .num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.78rem;font-weight:700;flex:none}.plist small{display:block;color:var(--muted);font-size:.78rem}
 @media (max-width:860px){#bottom{grid-template-columns:repeat(8,1fr)}#bottom a{font-size:.6rem}#map{height:55vh;min-height:320px}.plist{grid-template-columns:1fr}}
 .hero .row{flex-wrap:wrap}.seg::-webkit-scrollbar,.tabs::-webkit-scrollbar,.day-tabs::-webkit-scrollbar{display:none}
+/* transit */
+.transit h2{margin:0 0 6px}.transit .seg{margin:14px 0 4px}
+.fld{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:12px 0;white-space:normal;color:#56635f}.fld input{width:100%;font-size:1rem;padding:12px 14px}
+.btn.full{width:100%;justify-content:center}.routeform .btn{margin-top:8px}.routeform .btn.primary{padding:13px}
+.btn.soft{background:var(--pale);border-color:transparent}
+.railcard{margin:0}.railcard.HK{border-left:4px solid #b4564b}.railcard.SZ{border-left:4px solid #254e48}
+.railgrid{grid-template-columns:1fr!important}.railcard .btn{white-space:normal}

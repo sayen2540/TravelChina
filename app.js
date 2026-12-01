@@ -26,7 +26,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const nav = [['now', 'ตอนนี้', 'ตอนนี้'], ['home', 'แดชบอร์ด', 'หน้าแรก'], ['plan', 'แผนเที่ยว', 'แผน'], ['map', 'แผนที่', 'แผนที่'], ['travel', 'เดินทาง', 'เดินทาง'], ['food', 'ร้านอาหาร', 'ร้าน'], ['money', 'บัญชี', 'บัญชี'], ['trip', 'ทริปของฉัน', 'ทริป']];
 let page = (location.hash.slice(1) || 'home').split('/')[0];
 if (!nav.some(n => n[0] === page)) page = 'home';
-let ui = { mapDay: null, day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
+let ui = { routeCity: 'SZ', routeFrom: '', routeTo: '', rail: false, mapDay: null, day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
 
 // ---------- time helpers (Asia/Shanghai = Hong Kong time) ----------
 function nowParts() {
@@ -195,7 +195,42 @@ function pageTravel() {
     <div class="card"><h3>อินเทอร์เน็ต</h3><ul class="dots"><li>Google / LINE / Instagram ถูกบล็อกในจีนแผ่นดินใหญ่ ใช้ eSIM/Roaming ต่างประเทศ</li><li>ดาวน์โหลดแผนที่และหน้านี้ไว้ก่อน — แอปนี้ใช้ออฟไลน์ได้หลังเปิดครั้งแรก</li></ul></div>
     <div class="card"><h3>ไฟฟ้า & อากาศ</h3><ul class="dots"><li>จีน 220V ปลั๊ก A/I • HK 220V ปลั๊ก G (3 ขาแบบอังกฤษ)</li><li>ธ.ค. อากาศเย็นสบายประมาณ 15–22°C ค่ำอาจลมแรงริมอ่าว</li></ul></div></div>`;
   return head('EXPLORE WITH CONFIDENCE', 'ไปไหนก็ได้', 'คู่มือเดินทาง City walk ฮ่องกง • Metro/DiDi เซินเจิ้น • ประโยคจีนกลางและกวางตุ้ง') +
-    `<div class="tabs">${tabs.map(([k, t]) => `<button data-action="travel" data-tab="${k}" class="${ui.travelTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>` + body;
+    transitCards() + `<div class="tabs">${tabs.map(([k, t]) => `<button data-action="travel" data-tab="${k}" class="${ui.travelTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>` + body;
+}
+
+const extraPlaces = [
+  ['Futian Checkpoint', '福田口岸', 22.5155, 114.0665], ['Lok Ma Chau Station', '落馬洲站', 22.5146, 114.0656], ['Luohu / Lo Wu', '罗湖口岸', 22.5326, 114.1131],
+  ['Shenzhen North Station', '深圳北站', 22.6094, 114.0291], ['Hong Kong Airport (HKG)', '香港國際機場', 22.308, 113.9185], ['Mong Kok Station', '旺角站', 22.3193, 114.1694],
+  ['Tsim Sha Tsui Station', '尖沙咀站', 22.2975, 114.1722], ['Central Station', '中環站', 22.282, 114.1581], ['Victoria Peak', '山頂', 22.2759, 114.1455], ['Window of the World', '世界之窗', 22.5367, 113.9735]
+].map(([name, zh, lat, lon]) => ({ name, zh, lat, lon }));
+const allPlaces = () => [...mapPoints, ...extraPlaces];
+const findPlace = v => { const q = v.trim().toLowerCase(); return q ? allPlaces().find(p => p.name.toLowerCase() === q || p.zh === v.trim() || (p.name + ' ' + p.zh).toLowerCase() === q) : null; };
+const railMaps = [
+  ['HK', 'ฮ่องกง • MTR', 'แผนผัง MTR ทุกสาย รวม East Rail ไป Lo Wu / Lok Ma Chau', [['แผนที่ MTR (PDF ทางการ)', 'https://www.mtr.com.hk/archive/en/services/routemap.pdf'], ['MTR Trip Planner', 'https://www.mtr.com.hk/en/customer/jp/index.php']]],
+  ['SZ', 'เซินเจิ้น • Shenzhen Metro', 'รถไฟใต้ดิน 深圳地铁 เส้นที่ใช้บ่อยคือ 1, 2, 4, 9, 11, 14 • แอป Amap มีแผนที่สายครบ', [['Shenzhen Metro (ทางการ)', 'https://www.szmc.net/'], ['แผนที่ + รายชื่อสาย (Wikipedia)', 'https://en.wikipedia.org/wiki/Shenzhen_Metro']]]
+];
+function transitCards() {
+  const c = ui.routeCity;
+  return `<div class="grid two transit"><section class="card"><h2>ไปที่อื่น?</h2><p class="muted">ใส่ชื่อสถานี โรงแรม หรือสถานที่ เพื่อเปิดเส้นทางรถสาธารณะปัจจุบัน</p>
+    <div class="seg">${[['SZ', 'เซินเจิ้น 深圳'], ['HK', 'ฮ่องกง 香港']].map(([k, t]) => `<button type="button" data-action="routecity" data-city="${k}" class="${c === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <form data-form="route" class="routeform"><label class="fld">เริ่มต้น<input name="from" list="placelist" placeholder="ว่างไว้ = ตำแหน่งปัจจุบัน" value="${esc(ui.routeFrom || '')}"></label>
+    <label class="fld">ปลายทาง<input name="to" list="placelist" required placeholder="${c === 'HK' ? 'เช่น Mong Kok Station' : 'เช่น Nantou Ancient City'}" value="${esc(ui.routeTo || '')}"></label>
+    <datalist id="placelist">${allPlaces().map(p => `<option value="${esc(p.name)}">${esc(p.zh)}</option>`).join('')}</datalist>
+    <button class="btn primary full" type="submit" name="app" value="${c === 'HK' ? 'google' : 'amap'}">ค้นเส้นทางออนไลน์ ${c === 'HK' ? '(Google Maps)' : '(Amap 高德)'}</button>
+    <button class="btn full" type="submit" name="app" value="${c === 'HK' ? 'amap' : 'google'}">หรือเปิดด้วย ${c === 'HK' ? 'Amap' : 'Google Maps'}</button></form>
+    <p class="tiny">${c === 'SZ' ? 'ในจีนแผ่นดินใหญ่ Google ใช้ไม่ได้ถ้าไม่มี VPN/eSIM ต่างประเทศ • ' : ''}เลือกชื่อจากรายการจะได้ตำแหน่งแม่นที่สุด</p></section>
+    <section class="card"><h2>ดูภาพรวมก่อนขึ้นรถ</h2><p>แผนที่รถไฟใต้ดินและเครือข่ายรถไฟ เลือกดูแยกตามเมืองได้</p>${btn('เปิดแผนที่รถไฟ', 'railmaps', 'full soft')}${btn(icon('map') + ' ดูเส้นรถไฟบนแผนที่ในแอป', 'railoverlay', 'full', 'style="margin-top:8px"')}</section></div>`;
+}
+function keepRoute() { const f = $('.routeform'); if (f) { ui.routeFrom = f.from.value; ui.routeTo = f.to.value; } }
+function routeUrl(from, to, app) {
+  const city = ui.routeCity === 'HK' ? 'Hong Kong' : 'Shenzhen', a = findPlace(from), b = findPlace(to);
+  if (app === 'amap') {
+    const pt = p => `${p.lon},${p.lat},${encodeURIComponent(p.zh || p.name)}`;
+    if (b) return `https://uri.amap.com/navigation?${a ? 'from=' + pt(a) + '&' : ''}to=${pt(b)}&mode=bus&policy=1&coordinate=wgs84&callnative=1`;
+    return `https://uri.amap.com/search?keyword=${encodeURIComponent(to)}&city=${encodeURIComponent(ui.routeCity === 'HK' ? '香港' : '深圳')}&callnative=1`;
+  }
+  const g = (v, p) => p ? `${p.lat},${p.lon}` : encodeURIComponent(v + ' ' + city);
+  return `https://www.google.com/maps/dir/?api=1${from.trim() ? '&origin=' + g(from, a) : ''}&destination=${g(to, b)}&travelmode=transit`;
 }
 
 function mapUrl(f) {
@@ -280,7 +315,7 @@ function pageMap() {
     <div class="map-tools">${btn(icon('locate') + ' ตำแหน่งของฉัน', 'locate', 'sm')}${btn('แสดงทุกหมุด', 'fitall', 'sm')}</div></div>
   <div class="card"><div class="card-head"><h3>${ui.mapDay ? thDate(ui.mapDay) + ' • ' + esc(days.find(d => d.date === ui.mapDay).title) : 'ทุกสถานที่'}</h3><span class="pill">${pts.length} จุด</span></div>
     <ul class="plist">${pts.map((p, i) => `<li data-action="mapfocus" data-id="${p.id}"><span class="num" style="background:${col(p)}">${ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num}</span><div><b>${esc(p.name)}</b> <span class="zh">${esc(p.zh)}</span><small>${esc(p.note)}${p.route ? '' : ' • จุดเสริม'}</small></div></li>`).join('')}</ul>
-    <p class="tiny">แผนที่ภาษาอังกฤษ: Esri • เปลี่ยนเป็นดาวเทียมหรือภาษาท้องถิ่น (จีน) ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>`;
+    <p class="tiny">แผนที่ภาษาอังกฤษ: Esri • เปลี่ยนเป็นดาวเทียมหรือภาษาท้องถิ่น (จีน) ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>` + transitCards();
 }
 function initMap() {
   const el = $('#map'); if (!el || !window.L) { if (el) el.innerHTML = '<div class="map-offline">โหลดแผนที่ไม่ได้</div>'; return; }
@@ -288,10 +323,13 @@ function initMap() {
   const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
   const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors' });
   const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri' });
+  const rail = L.tileLayer('https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', opacity: .85, attribution: 'Rail © OpenRailwayMap' });
   const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
   const satEn = L.layerGroup([sat, labels]);
   const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors' });
-  topo.addTo(LM); L.control.layers({ 'English': topo, 'English (ถนนเด่น)': esri, 'ดาวเทียม + English': satEn, 'ภาษาท้องถิ่น (OSM 中文)': osm }, null, { position: 'topright' }).addTo(LM);
+  topo.addTo(LM); L.control.layers({ 'English': topo, 'English (ถนนเด่น)': esri, 'ดาวเทียม + English': satEn, 'ภาษาท้องถิ่น (OSM 中文)': osm }, { 'เส้นรถไฟ / Metro': rail }, { position: 'topright' }).addTo(LM);
+  if (ui.rail) rail.addTo(LM);
+  LM.on('overlayadd overlayremove', e => { if (e.layer === rail) ui.rail = e.type === 'overlayadd'; });
   const pts = mapPts(); LMarks = {};
   pts.forEach((p, i) => {
     const c = dayColor[ui.mapDay || p.days[0]], label = ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num;
@@ -342,6 +380,9 @@ document.addEventListener('click', e => {
     case 'mapfilter': ui.mapDay = b.dataset.day; render(); break;
     case 'mapfocus': { const m = LMarks[id]; if (m) { LM.setView(m.getLatLng(), 16); m.openPopup(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } break; }
     case 'locate': locate(); break;
+    case 'routecity': ui.routeCity = b.dataset.city; keepRoute(); render(); break;
+    case 'railoverlay': if ($('#modal').open) $('#modal').close(); ui.rail = true; ui.mapDay = ''; go('map'); break;
+    case 'railmaps': modal(`<h2>แผนที่รถไฟ</h2><div class="grid railgrid">${railMaps.map(([k, t, d, links]) => `<div class="card railcard ${k}"><h3>${t}</h3><p class="muted">${d}</p><div class="row wrap">${links.map(l => ext(l[0], l[1], 'sm')).join('')}</div></div>`).join('')}</div><div class="row">${btn(icon('map') + ' ดูเส้นรถไฟบนแผนที่ในแอป', 'railoverlay', 'primary')}</div><p class="tiny">แผนที่ในแอปแสดงเส้นรถไฟจาก OpenRailwayMap ทั้งสองเมือง (ต้องใช้อินเทอร์เน็ต)</p>`); break;
     case 'fitall': fitAll(); break;
     case 'goday': case 'day': ui.day = b.dataset.day; a === 'goday' ? go('plan') : render(); break;
     case 'travel': ui.travelTab = b.dataset.tab; page === 'travel' ? render() : go('travel'); break;
@@ -375,6 +416,7 @@ document.addEventListener('submit', e => {
     case 'exp': if (!(+v.amt > 0)) return toast('ใส่จำนวนเงิน'); ui.moneyCur = v.cur; S.exp.push({ id: uid(), amt: +v.amt, cur: v.cur, note: v.note.trim(), cat: v.cat, day: v.day, payer: +v.payer, split: v.split, ts: new Date().toISOString() }); toast('บันทึกแล้ว'); break;
     case 'rate': S.rates = { ...S.rates, CNY: +v.CNY || S.rates.CNY, HKD: +v.HKD || S.rates.HKD, src: 'ตั้งเองโดยผู้ใช้', date: nowParts().date }; toast('ตั้งเรทแล้ว'); break;
     case 'people': S.people = [v.p0.trim() || 'คนที่ 1', v.p1.trim() || 'คนที่ 2']; toast('บันทึกแล้ว'); break;
+    case 'route': { ui.routeFrom = v.from; ui.routeTo = v.to; const app = e.submitter?.value || 'google'; window.open(routeUrl(v.from, v.to, app), '_blank', 'noopener'); return; }
     case 'hotel': S.hotel = { name: v.name.trim(), zh: v.zh.trim(), addr: v.addr.trim(), phone: v.phone.trim() }; toast('บันทึกโรงแรมแล้ว'); break;
   }
   save(); render();

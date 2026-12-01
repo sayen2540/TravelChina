@@ -1,10 +1,10 @@
-import { trip, days, hkWalk, szGuide, routeFood, foods, foodNote, phrases, checklist, checkCats, sos, sosLinks, places } from './data.js?v=1';
+import { trip, days, hkWalk, szGuide, routeFood, foods, foodNote, phrases, checklist, checkCats, sos, sosLinks, places, mapPoints } from './data.js?v=3';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 const P = {
-  home: 'M3 10 12 3l9 7M5 9v12h5v-6h4v6h5V9', now: 'M20 7a9 9 0 1 0 1 9M20 2v5h-5', plan: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2',
+  home: 'M3 10 12 3l9 7M5 9v12h5v-6h4v6h5V9', map: 'M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14', locate: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3', now: 'M20 7a9 9 0 1 0 1 9M20 2v5h-5', plan: 'M4 5h16v16H4zM8 3v4M16 3v4M4 10h16M8 14h2M14 14h2',
   travel: 'M5 4h14v13H5zM5 11h14M8 20l-2 2M16 20l2 2M8 15h1M15 15h1', food: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 3-3 6s1 4 3 4v8',
   money: 'M3 6h17v15H3zM3 6l14-3v3M15 11h6v5h-6z', trip: 'M4 7h16v14H4zM8 7V3h8v4M9 7v14M15 7v14', plus: 'M12 5v14M5 12h14',
   check: 'M5 12l4 4L19 6', pin: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0M15 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0', star: 'm12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z',
@@ -23,10 +23,10 @@ const DEF = () => ({ version: 1, done: {}, custom: {}, notes: {}, fav: {}, visit
 let S; try { S = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = DEF(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('บันทึกไม่สำเร็จ'); } };
 
-const nav = [['now', 'ตอนนี้'], ['home', 'แดชบอร์ด'], ['plan', 'แผนเที่ยว'], ['travel', 'เดินทาง'], ['food', 'ร้านอาหาร'], ['money', 'บัญชี'], ['trip', 'ทริปของฉัน']];
+const nav = [['now', 'ตอนนี้', 'ตอนนี้'], ['home', 'แดชบอร์ด', 'หน้าแรก'], ['plan', 'แผนเที่ยว', 'แผน'], ['map', 'แผนที่', 'แผนที่'], ['travel', 'เดินทาง', 'เดินทาง'], ['food', 'ร้านอาหาร', 'ร้าน'], ['money', 'บัญชี', 'บัญชี'], ['trip', 'ทริปของฉัน', 'ทริป']];
 let page = (location.hash.slice(1) || 'home').split('/')[0];
 if (!nav.some(n => n[0] === page)) page = 'home';
-let ui = { day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
+let ui = { mapDay: null, day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
 
 // ---------- time helpers (Asia/Shanghai = Hong Kong time) ----------
 function nowParts() {
@@ -64,15 +64,18 @@ const cats = ['อาหาร', 'เครื่องดื่ม/ขนม', 
 // ---------- shell ----------
 function shell() {
   const navHtml = nav.map(([k, t]) => `<a href="#${k}" data-nav="${k}" class="${page === k ? 'on' : ''}">${icon(k)}<span>${t}</span></a>`).join('');
+  const navShort = nav.map(([k, , t]) => `<a href="#${k}" data-nav="${k}" class="${page === k ? 'on' : ''}">${icon(k)}<span>${t}</span></a>`).join('');
   $('#sidebar').innerHTML = `<div class="brand"><span class="logo">深</span><div><b>SZ · HK</b><small>CITY WALK</small></div></div><p class="side-label">YOUR JOURNEY</p><nav class="side-nav">${navHtml}</nav><div class="side-foot"><span>Shenzhen & Hong Kong</span><span>3–7 ธ.ค. 2026 • 2 คน</span></div>`;
-  $('#bottom').innerHTML = navHtml;
+  $('#bottom').innerHTML = navShort;
   $('#topbar').innerHTML = `<a class="brand mini" href="#home"><span class="logo">深</span><b>SZ·HK</b></a><div class="crumb">ทริปของฉัน / <b>${esc(trip.title)}</b></div><div class="top-actions"><button class="sos" data-action="sos">SOS<small>ฉุกเฉิน</small></button><span class="pill" id="net">${navigator.onLine ? 'ออนไลน์' : 'ออฟไลน์'}</span><span class="pill dates">3 ธ.ค. – 7 ธ.ค.</span></div>`;
 }
 function render() {
   shell();
-  const R = { now: pageNow, home: pageHome, plan: pagePlan, travel: pageTravel, food: pageFood, money: pageMoney, trip: pageTrip }[page];
+  if (LM) { LM.remove(); LM = null; }
+  const R = { now: pageNow, home: pageHome, plan: pagePlan, map: pageMap, travel: pageTravel, food: pageFood, money: pageMoney, trip: pageTrip }[page];
   $('#app').innerHTML = R();
   $('#app').focus({ preventScroll: true });
+  if (page === 'map') initMap();
 }
 const head = (kicker, title, sub = '') => `<header class="page-head"><p class="kicker">${kicker}</p><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</header>`;
 
@@ -87,7 +90,7 @@ function pageNow() {
     status = `<div class="card dark"><p class="kicker light">DAY ${days.indexOf(d) + 1} • ${d.city === 'HK' ? 'HONG KONG' : 'SHENZHEN'} • ${st.time}</p>
       <h2 class="big">${st.cur ? esc(st.cur.text) : 'ยังไม่เริ่มกิจกรรม'}</h2>
       <p>${st.next ? `ถัดไป <b>${st.next.time}</b> • ${esc(st.next.text)}` : 'ไม่มีกิจกรรมที่กำหนดเวลาแล้ววันนี้'}</p>
-      <div class="row">${btn('เปิดแผนวันนี้', 'goday', 'light', `data-day="${d.date}"`)}${d.city === 'HK' ? btn('City walk HK', 'travel', 'ghost-light', 'data-tab="hk"') : btn('วิธีเดินทาง SZ', 'travel', 'ghost-light', 'data-tab="sz"')}</div></div>`;
+      <div class="row wrap">${btn('เปิดแผนวันนี้', 'goday', 'light', `data-day="${d.date}"`)}${btn('แผนที่วันนี้', 'mapday', 'ghost-light', `data-day="${d.date}"`)}${d.city === 'HK' ? btn('City walk HK', 'travel', 'ghost-light', 'data-tab="hk"') : btn('วิธีเดินทาง SZ', 'travel', 'ghost-light', 'data-tab="sz"')}</div></div>`;
   }
   return head('CONNECTED WHEN YOU NEED IT', 'ตอนนี้', `เวลาท้องถิ่นจีน/ฮ่องกง (UTC+8) • เร็วกว่าไทย 1 ชม.${S.sim ? ' • <b class="warn">โหมดจำลองเวลา</b>' : ''}`) + `
   <div class="grid">${status}
@@ -166,7 +169,7 @@ function pagePlan() {
       <form class="add-row" data-form="custom"><input name="time" type="time" aria-label="เวลา"><input name="text" placeholder="เพิ่มกิจกรรม เช่น แวะร้านขนม" required><button class="btn primary sm" type="submit">${icon('plus')} เพิ่ม</button></form>
       <div class="optional"><b>Optional / ปรับแผน</b><span>${esc(d.optional)}</span></div></div>
     <div class="card"><h3>วิธีเดินทางวันนี้</h3>${route.length ? `<ul class="route">${route.map(r => `<li><b>${esc(r[0])}</b>${r[1] ? ` <span class="zh">${esc(r[1])}</span>` : ''}<p>${esc(r[2])}</p></li>`).join('')}</ul>` : '<p class="muted">—</p>'}
-      ${d.city === 'HK' ? `<div class="callout"><b>ขากลับ</b> ${esc(hkWalk.back)}</div>` : ''}${btn('เปิดคู่มือเดินทาง', 'travel', 'sm', `data-tab="${d.city === 'HK' ? 'hk' : 'sz'}"`)}</div>
+      ${d.city === 'HK' ? `<div class="callout"><b>ขากลับ</b> ${esc(hkWalk.back)}</div>` : ''}<div class="row wrap">${btn('เปิดคู่มือเดินทาง', 'travel', 'sm', `data-tab="${d.city === 'HK' ? 'hk' : 'sz'}"`)}${btn(icon('map') + ' ดูบนแผนที่', 'mapday', 'sm primary', `data-day="${d.date}"`)}</div></div>
     <div class="card"><h3>ร้านอาหารตามเส้นทาง</h3>${food.length ? `<ul class="route">${food.map(f => `<li><b>${esc(f[0])}</b> <span class="zh">${esc(f[1])}</span><small class="addr">${esc(f[2])}</small><p>${esc(f[3])}</p></li>`).join('')}</ul>` : '<p class="muted">วันเดินทางกลับ • กินใกล้โรงแรมหรือที่สนามบิน</p>'}</div>
     <div class="card span2"><h3>โน้ตของวันนี้</h3><textarea id="daynote" data-day="${d.date}" rows="3" placeholder="เช่น เบอร์ร้าน, รอบรถไฟที่จอง, ของที่อยากซื้อ">${esc(S.notes[d.date] || '')}</textarea><p class="tiny">บันทึกอัตโนมัติ</p></div>
   </div>`;
@@ -261,6 +264,60 @@ function pageTrip() {
   </div>`;
 }
 
+// ---------- map ----------
+const dayColor = { '2026-12-03': '#b4564b', '2026-12-04': '#c7772f', '2026-12-05': '#254e48', '2026-12-06': '#3d6fa3', '2026-12-07': '#7a5aa0' };
+let LM = null, LMarks = {}, meMarker = null, watchId = null;
+const mapPts = () => ui.mapDay ? mapPoints.filter(p => p.days.includes(ui.mapDay)) : mapPoints;
+const navUrl = (p, app) => app === 'amap' ? `https://uri.amap.com/marker?position=${p.lon},${p.lat}&name=${encodeURIComponent(p.zh || p.name)}&coordinate=wgs84&callnative=1`
+  : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+function pageMap() {
+  if (ui.mapDay === null) { const st = dayStatus(); ui.mapDay = st.phase === 'during' ? st.d.date : ''; }
+  const pts = mapPts(), col = p => dayColor[ui.mapDay || p.days[0]];
+  return head('ONLINE MAP', 'แผนที่ทริป', 'หมุดทุกจุดตามแผน • เส้นทางของแต่ละวัน • กดหมุดเพื่อนำทางด้วย Amap หรือ Google Maps') + `
+  <div class="seg" style="margin-bottom:12px">${[['', 'ทั้งหมด'], ...days.map(d => [d.date, d.num + ' ' + d.city])].map(([k, t]) => `<button data-action="mapfilter" data-day="${k}" class="${ui.mapDay === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  ${ui.mapDay ? '' : `<div class="legend">${days.map(d => `<span><i style="background:${dayColor[d.date]}"></i>${d.num} ${d.dow} ${d.city}</span>`).join('')}</div>`}
+  <div class="map-wrap"><div id="map" role="application" aria-label="แผนที่"></div>${navigator.onLine ? '' : '<div class="map-offline">ออฟไลน์อยู่ • แผนที่ต้องใช้อินเทอร์เน็ต</div>'}
+    <div class="map-tools">${btn(icon('locate') + ' ตำแหน่งของฉัน', 'locate', 'sm')}${btn('แสดงทุกหมุด', 'fitall', 'sm')}</div></div>
+  <div class="card"><div class="card-head"><h3>${ui.mapDay ? thDate(ui.mapDay) + ' • ' + esc(days.find(d => d.date === ui.mapDay).title) : 'ทุกสถานที่'}</h3><span class="pill">${pts.length} จุด</span></div>
+    <ul class="plist">${pts.map((p, i) => `<li data-action="mapfocus" data-id="${p.id}"><span class="num" style="background:${col(p)}">${ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num}</span><div><b>${esc(p.name)}</b> <span class="zh">${esc(p.zh)}</span><small>${esc(p.note)}${p.route ? '' : ' • จุดเสริม'}</small></div></li>`).join('')}</ul>
+    <p class="tiny">แผนที่: © OpenStreetMap contributors / Esri • เปลี่ยนชั้นแผนที่ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>`;
+}
+function initMap() {
+  const el = $('#map'); if (!el || !window.L) { if (el) el.innerHTML = '<div class="map-offline">โหลดแผนที่ไม่ได้</div>'; return; }
+  LM = L.map(el, { zoomControl: true, attributionControl: true });
+  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' });
+  const esri = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri' });
+  const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Imagery © Esri' });
+  osm.addTo(LM); L.control.layers({ 'OpenStreetMap': osm, 'Esri Street': esri, 'ดาวเทียม': sat }, null, { position: 'topright' }).addTo(LM);
+  const pts = mapPts(); LMarks = {};
+  pts.forEach((p, i) => {
+    const c = dayColor[ui.mapDay || p.days[0]], label = ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num;
+    const m = L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: `<div class="pin ${p.route ? '' : 'extra'}" style="background:${c}"><b>${label}</b></div>`, iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -26] }) }).addTo(LM);
+    m.bindPopup(`<div class="pop"><b>${esc(p.name)}</b><span class="zh">${esc(p.zh)}</span><p>${esc(p.note)}</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="${navUrl(p, 'amap')}">Amap</a><a class="btn" target="_blank" rel="noopener" href="${navUrl(p, 'g')}">Google Maps</a></div></div>`);
+    LMarks[p.id] = m;
+  });
+  (ui.mapDay ? [ui.mapDay] : days.map(d => d.date)).forEach(d => {
+    const line = mapPoints.filter(p => p.route && p.days.includes(d)).map(p => [p.lat, p.lon]);
+    if (line.length > 1) L.polyline(line, { color: dayColor[d], weight: 4, opacity: .7, dashArray: d === '2026-12-04' ? null : '6 8' }).addTo(LM);
+  });
+  fitAll();
+  if (meMarker) meMarker = L.marker(meMarker.getLatLng(), { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(LM);
+  setTimeout(() => LM && LM.invalidateSize(), 50);
+}
+function fitAll() { const pts = mapPts(); if (LM && pts.length) LM.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon])), { padding: [30, 30], maxZoom: 15 }); }
+function locate() {
+  if (!navigator.geolocation) return toast('อุปกรณ์นี้ไม่รองรับตำแหน่ง');
+  toast('กำลังหาตำแหน่ง…'); let first = true;
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  watchId = navigator.geolocation.watchPosition(pos => {
+    const ll = [pos.coords.latitude, pos.coords.longitude];
+    if (!LM) return;
+    if (meMarker && LM.hasLayer(meMarker)) meMarker.setLatLng(ll);
+    else meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }), zIndexOffset: 1000 }).addTo(LM).bindPopup('ตำแหน่งของฉัน');
+    if (first) { LM.setView(ll, 15); first = false; }
+  }, () => toast('ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง'), { enableHighAccuracy: true, maximumAge: 15000 });
+}
+
 // ---------- modal / toast ----------
 function modal(html) { $('#modalbody').innerHTML = html + `<div class="row end">${btn('ปิด', 'close', 'ghost')}</div>`; $('#modal').showModal(); }
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
@@ -278,6 +335,11 @@ document.addEventListener('click', e => {
   const a = b.dataset.action, id = b.dataset.id;
   switch (a) {
     case 'goto': go(b.dataset.page); break;
+    case 'mapday': ui.mapDay = b.dataset.day; go('map'); break;
+    case 'mapfilter': ui.mapDay = b.dataset.day; render(); break;
+    case 'mapfocus': { const m = LMarks[id]; if (m) { LM.setView(m.getLatLng(), 16); m.openPopup(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } break; }
+    case 'locate': locate(); break;
+    case 'fitall': fitAll(); break;
     case 'goday': case 'day': ui.day = b.dataset.day; a === 'goday' ? go('plan') : render(); break;
     case 'travel': ui.travelTab = b.dataset.tab; page === 'travel' ? render() : go('travel'); break;
     case 'tick': S.done[id] = !S.done[id]; save(); render(); break;

@@ -196,3 +196,39 @@ export const places = {
   SZ: { name: 'Shenzhen', zh: '深圳', lat: 22.5431, lon: 114.0579 },
   HK: { name: 'Hong Kong', zh: '香港', lat: 22.3027, lon: 114.1772 }
 };
+
+// id, name, zh, lat, lon (WGS-84 from OpenStreetMap), days, note, route(main path)
+const M = (id, name, zh, lat, lon, days, note, route = true) => ({ id, name, zh, lat, lon, days, note, route, city: lon < 114.12 || lat > 22.5 ? 'SZ' : 'HK' });
+export const mapPoints = [
+  M('szx', 'Shenzhen Airport (SZX)', '深圳宝安国际机场', 22.64037, 113.80308, ['2026-12-03', '2026-12-07'], 'มาถึง 15:55 • ขากลับถึง 13:10 บิน 16:10'),
+  M('coco', 'COCO Park', '星河COCO Park', 22.53639, 114.04887, ['2026-12-03'], '18:00 ช้อปปิ้ง • มื้อเย็น Fei Da Chu'),
+  M('futian', 'Futian Station (HSR)', '福田站', 22.54132, 114.05118, ['2026-12-04'], '07:30 HSR ไป West Kowloon'),
+  M('wkl', 'West Kowloon Station', '西九龍站', 22.30621, 114.16627, ['2026-12-04'], 'ผ่าน ตม. • เดินเชื่อม Austin → Tuen Ma Line'),
+  M('wts', 'Wong Tai Sin Temple', '黃大仙祠', 22.34282, 114.19355, ['2026-12-04'], '09:30 ทางออก B2 • ไหว้พระ / ขอพร'),
+  M('fys', 'Fa Yuen St. / Sneaker Street', '花園街', 22.32038, 114.17092, ['2026-12-04'], '10:45 Mong Kok • Argyle St. → Fa Yuen St.'),
+  M('618', '618 Shanghai Street', '618上海街', 22.31958, 114.16818, ['2026-12-04'], 'อาคารเก่า Mong Kok'),
+  M('ymtps', 'Old Yau Ma Tei Police Station', '油麻地警署', 22.30953, 114.16854, ['2026-12-04'], 'เดินผ่านระหว่างทาง'),
+  M('mido', 'Mido Cafe', '美都餐室', 22.31023, 114.17037, ['2026-12-04'], '12:00 มื้อกลางวัน • 63 Temple St.'),
+  M('cmkt', 'Central Market', '中環街市', 22.28397, 114.15515, ['2026-12-04'], '13:30 เริ่มเดิน Central / SoHo'),
+  M('tck', 'Tsim Chai Kee', '沾仔記', 22.28297, 114.15448, ['2026-12-04'], 'บะหมี่เกี๊ยวกุ้ง (สำรอง)', false),
+  M('yatlok', 'Yat Lok', '一樂燒鵝', 22.28253, 114.15532, ['2026-12-04'], 'ห่านย่าง (สำรอง)', false),
+  M('taicheong', 'Tai Cheong Bakery', '泰昌餅家', 22.28263, 114.15358, ['2026-12-04'], 'ทาร์ตไข่ระหว่างเดิน SoHo', false),
+  M('hwr', 'Hollywood Road', '荷李活道', 22.285, 114.14911, ['2026-12-04'], 'Pottinger → Graham → Hollywood Rd.'),
+  M('blue', 'Blue House', '藍屋', 22.2739, 114.17415, ['2026-12-04'], '15:30 Wan Chai ย่านเก่า'),
+  M('wcpier', 'Wan Chai Ferry Pier', '灣仔碼頭', 22.28209, 114.1758, ['2026-12-04'], '17:00 Star Ferry ไป Tsim Sha Tsui'),
+  M('clock', 'Clock Tower', '尖沙咀鐘樓', 22.29359, 114.16954, ['2026-12-04'], '17:30 ชมอ่าว'),
+  M('aos', 'Avenue of Stars', '星光大道', 22.29415, 114.17579, ['2026-12-04'], 'วิว Victoria Harbour'),
+  M('k11m', 'K11 MUSEA', 'K11 MUSEA', 22.29459, 114.17495, ['2026-12-04'], 'มื้อเย็น / แล้วกลับ West Kowloon'),
+  M('hunghom', 'Hung Hom Station', '紅磡站', 22.30503, 114.18198, ['2026-12-04'], 'ขากลับสำรอง: East Rail ไป Lok Ma Chau (อย่ารอรอบสุดท้าย)', false),
+  M('hongfa', 'Hongfa Temple', '弘法寺', 22.58018, 114.17729, ['2026-12-05'], '09:00 ไหว้พระ'),
+  M('fairy', 'Fairy Lake Botanical Garden', '仙湖植物园', 22.58079, 114.17574, ['2026-12-05'], 'เดินชมธรรมชาติ • ตรวจการจองก่อน'),
+  M('szeye', 'Shenzhen Eye (Gangxia North)', '深圳之眼 / 岗厦北站', 22.54079, 114.06274, ['2026-12-05'], '13:00 ชมสถานี / มื้อกลางวัน'),
+  M('upper', 'UpperHills', '深业上城', 22.56016, 114.06512, ['2026-12-05'], '15:00 คาเฟ่ / ช้อปปิ้ง'),
+  M('lianhua', 'Lianhuashan Park', '莲花山公园', 22.55663, 114.05324, ['2026-12-05'], 'Optional ก่อน Civic Center', false),
+  M('civic', 'Civic Center', '深圳市民中心', 22.54637, 114.05452, ['2026-12-05'], '18:30 วิวตึกยามค่ำ'),
+  M('nantou', 'Nantou Ancient City', '南头古城', 22.54035, 113.91943, ['2026-12-06'], '09:30 เดินย่านเก่า / Portrait'),
+  M('mixcw', 'MixC World', '华润万象天地', 22.54493, 113.95113, ['2026-12-06'], '13:00 ช้อปปิ้ง'),
+  M('k11e', 'K11 ECOAST (Optional)', 'K11 ECOAST', 22.47432, 113.91025, ['2026-12-06'], 'ตัดหากเวลาไม่พอ', false),
+  M('mixcb', 'MixC Shenzhen Bay • 3rd Chushan', '深圳湾万象城', 22.5179, 113.93891, ['2026-12-06'], '17:00 หม้อไฟ Phase 2 Zone C L3'),
+  M('talent', 'Shenzhen Talent Park', '深圳人才公园', 22.51366, 113.94417, ['2026-12-06'], '19:00 วิวเมือง')
+];

@@ -1,4 +1,4 @@
-import { trip, days, hkWalk, szGuide, routeFood, foods, foodNote, phrases, checklist, checkCats, sos, sosLinks, places, mapPoints } from './data.js?v=4';
+import { trip, days, hkWalk, szGuide, routeFood, foods, foodNote, phrases, checklist, checkCats, sos, sosLinks, places, mapPoints, sights } from './data.js?v=5';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,15 +18,15 @@ const ext = (text, url, cls = '') => `<a class="btn ${cls}" href="${esc(url)}" t
 const kindIcon = { flight: '✈︎', hotel: '🛏', shop: '🛍', food: '🍜', go: '🚆', temple: '⛩', walk: '🚶', ferry: '⛴', view: '🌃', photo: '📸', custom: '📝' };
 
 const KEY = 'szhk-v1';
-const DEF = () => ({ version: 1, done: {}, custom: {}, notes: {}, fav: {}, visited: {}, exp: [], checks: {}, people: ['คนที่ 1', 'คนที่ 2'],
+const DEF = () => ({ version: 1, done: {}, custom: {}, notes: {}, fav: {}, visited: {}, want: {}, exp: [], checks: {}, people: ['คนที่ 1', 'คนที่ 2'],
   rates: { CNY: 4.6, HKD: 4.2, date: '', src: 'เรทตัวอย่าง • กดอัปเดตหรือแก้เอง' }, hotel: { name: '', zh: '', addr: '', phone: '' }, sim: '' });
 let S; try { S = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = DEF(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { toast('บันทึกไม่สำเร็จ'); } };
 
-const nav = [['now', 'ตอนนี้', 'ตอนนี้'], ['home', 'แดชบอร์ด', 'หน้าแรก'], ['plan', 'แผนเที่ยว', 'แผน'], ['map', 'แผนที่', 'แผนที่'], ['travel', 'เดินทาง', 'เดินทาง'], ['food', 'ร้านอาหาร', 'ร้าน'], ['money', 'บัญชี', 'บัญชี'], ['trip', 'ทริปของฉัน', 'ทริป']];
+const nav = [['now', 'ตอนนี้', 'ตอนนี้'], ['places', 'ที่ควรไป', 'ที่เที่ยว'], ['home', 'แดชบอร์ด', 'หน้าแรก'], ['plan', 'แผนเที่ยว', 'แผน'], ['map', 'แผนที่', 'แผนที่'], ['travel', 'เดินทาง', 'เดินทาง'], ['food', 'ร้านอาหาร', 'ร้าน'], ['money', 'บัญชี', 'บัญชี'], ['trip', 'ทริปของฉัน', 'ทริป']];
 let page = (location.hash.slice(1) || 'home').split('/')[0];
 if (!nav.some(n => n[0] === page)) page = 'home';
-let ui = { routeCity: 'SZ', routeFrom: '', routeTo: '', rail: false, mapDay: null, mapMode: 'google', gFocus: null, day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
+let ui = { routeCity: 'SZ', routeFrom: '', routeTo: '', rail: false, mapDay: null, mapMode: 'google', gFocus: null, placeCity: 'all', placeFlag: 'all', day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
 
 // ---------- time helpers (Asia/Shanghai = Hong Kong time) ----------
 function nowParts() {
@@ -72,7 +72,7 @@ function shell() {
 function render() {
   shell();
   if (LM) { LM.remove(); LM = null; }
-  const R = { now: pageNow, home: pageHome, plan: pagePlan, map: pageMap, travel: pageTravel, food: pageFood, money: pageMoney, trip: pageTrip }[page];
+  const R = { now: pageNow, places: pagePlaces, home: pageHome, plan: pagePlan, map: pageMap, travel: pageTravel, food: pageFood, money: pageMoney, trip: pageTrip }[page];
   $('#app').innerHTML = R();
   $('#app').focus({ preventScroll: true });
   if (page === 'map' && ui.mapMode !== 'google') initMap();
@@ -235,6 +235,27 @@ function routeUrl(from, to, app) {
 
 function mapUrl(f) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(f.name.split(' / ')[0] + ' ' + f.area.split(' / ')[0] + (f.city === 'SZ' ? ' Shenzhen' : ' Hong Kong'))}`;
+}
+function pagePlaces() {
+  const want = S.want || {};
+  let list = sights.filter(x => ui.placeCity === 'all' || x.city === ui.placeCity);
+  if (ui.placeFlag === 'want') list = list.filter(x => want[x.id]);
+  const seg = (key, opts) => `<div class="seg">${opts.map(([k, t]) => `<button data-action="placef" data-k="${key}" data-v="${k}" class="${ui[key] === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  const q = x => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(x.name + (x.city === 'SZ' ? ' Shenzhen' : ' Hong Kong'))}`;
+  const card = x => { const mp = x.mp && mapPoints.find(m => m.id === x.mp), inPlan = mp && days.filter(d => mp.days.includes(d.date));
+    return `<article class="sight"><div class="sight-photo"><span class="sight-ph">${esc(x.name)}</span><img src="${esc(x.img)}" alt="${esc(x.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><a class="sight-big" href="${esc(x.big)}" target="_blank" rel="noopener">ดูภาพใหญ่ ↗</a></div>
+    <div class="sight-body"><small class="muted">${esc(x.area)}</small><h3>${esc(x.name)} <span class="zh">${esc(x.zh)}</span></h3><p class="sight-th">${esc(x.th)}</p>
+    <div class="chips"><span class="chip info">ℹ️ ยังไม่ยืนยันสถานะล่าสุด</span><span class="chip warn">ข้อมูลพื้นฐาน · เช็กก่อนไป</span>${inPlan?.length ? `<span class="chip plan">✓ อยู่ในแผน ${inPlan.map(d => d.num).join(', ')} ธ.ค.</span>` : ''}</div>
+    <div class="chips">${x.tags.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+    <p class="sight-desc">${esc(x.desc)}</p>
+    <dl class="facts"><dt>🚉 สถานี</dt><dd>${esc(x.station)}</dd><dt>💴 ค่าเข้า</dt><dd>${esc(x.fee)}</dd><dt>⏱ เผื่อเวลา</dt><dd>${esc(x.time)}</dd><dt>🕘 เวลาเปิด</dt><dd>${esc(x.hours)}</dd></dl>
+    <div class="sight-actions"><a class="btn" target="_blank" rel="noopener" href="${q(x)}">🗺 Maps ↗</a><button class="btn ${want[x.id] ? 'on' : ''}" data-action="want" data-id="${x.id}">${want[x.id] ? '♥' : '♡'} อยากไป</button>
+    <button class="btn primary full" data-action="addsight" data-id="${x.id}">＋ เพิ่มลงทริป</button></div></div></article>`; };
+  const areas = [...new Set(list.map(x => x.city + '|' + x.area))];
+  return head('PLACES TO GO • SHENZHEN & HONG KONG', 'ที่ควรไป', 'สถานที่แนะนำ เลือก ♡ อยากไป หรือกด + เพิ่มลงทริปเพื่อใส่ในแผนวันที่ต้องการ') + `
+  <div class="filters">${seg('placeCity', [['all', 'ทั้งหมด'], ['SZ', 'เซินเจิ้น'], ['HK', 'ฮ่องกง']])}${seg('placeFlag', [['all', `ทุกที่ (${sights.length})`], ['want', `♥ อยากไป (${Object.values(want).filter(Boolean).length})`]])}</div>
+  ${areas.map(a => { const [c, ar] = a.split('|'), g = list.filter(x => x.city === c && x.area === ar); return `<h2 class="section-title">${esc(ar)} <small>${c === 'SZ' ? 'เซินเจิ้น' : 'ฮ่องกง'} • ${g.length} ที่</small></h2><div class="sights">${g.map(card).join('')}</div>`; }).join('') || '<div class="card empty">ยังไม่มีสถานที่ที่กด ♡ อยากไป</div>'}
+  <p class="tiny">ค่าเข้าและเวลาเปิดเป็นข้อมูลโดยประมาณ อาจเปลี่ยนได้ ควรเช็กเว็บทางการก่อนไป • รูปจาก Wikimedia Commons</p>`;
 }
 function pageFood() {
   const T = { food: 'ร้านอาหาร', tea: 'ร้านชา / คาเฟ่', dessert: 'ร้านขนม' };
@@ -414,6 +435,9 @@ document.addEventListener('click', e => {
     case 'tick': S.done[id] = !S.done[id]; save(); render(); break;
     case 'customdel': S.custom[ui.day] = (S.custom[ui.day] || []).filter(x => x.id !== id); delete S.done[id]; save(); render(); break;
     case 'fav': S.fav[id] = !S.fav[id]; save(); render(); break;
+    case 'want': (S.want ||= {})[id] = !S.want[id]; save(); render(); break;
+    case 'placef': ui[b.dataset.k] = b.dataset.v; render(); break;
+    case 'addsight': { const x = sights.find(y => y.id === id); modal(`<h2>เพิ่มลงทริป</h2><p><b>${esc(x.name)}</b> <span class="zh">${esc(x.zh)}</span></p><form data-form="addsight" class="stack"><input type="hidden" name="id" value="${x.id}"><label class="fld">วัน<select name="day">${days.map(d => `<option value="${d.date}" ${d === (days.find(y => y.city === x.city) || days[0]) ? 'selected' : ''}>${d.num} ${d.dow} • ${esc(d.title)}</option>`).join('')}</select></label><label class="fld">เวลา (ไม่บังคับ)<input name="time" type="time"></label><button class="btn primary full" type="submit">เพิ่มลงแผน</button></form>`); break; }
     case 'visited': S.visited[id] = !S.visited[id]; save(); render(); break;
     case 'foodf': ui[b.dataset.k] = b.dataset.v; render(); break;
     case 'lang': ui.phraseLang = b.dataset.lang; render(); break;
@@ -437,6 +461,7 @@ document.addEventListener('submit', e => {
   const f = e.target.closest('[data-form]'); if (!f) return; e.preventDefault();
   const v = Object.fromEntries(new FormData(f));
   switch (f.dataset.form) {
+    case 'addsight': { const x = sights.find(y => y.id === v.id); (S.custom[v.day] ||= []).push({ id: 'c-' + uid(), time: v.time, text: `${x.name} ${x.zh}` }); $('#modal').close(); toast('เพิ่มลงแผนวันที่ ' + days.find(d => d.date === v.day).num + ' แล้ว'); break; }
     case 'custom': (S.custom[ui.day] ||= []).push({ id: 'c-' + uid(), time: v.time, text: v.text.trim() }); break;
     case 'exp': if (!(+v.amt > 0)) return toast('ใส่จำนวนเงิน'); ui.moneyCur = v.cur; S.exp.push({ id: uid(), amt: +v.amt, cur: v.cur, note: v.note.trim(), cat: v.cat, day: v.day, payer: +v.payer, split: v.split, ts: new Date().toISOString() }); toast('บันทึกแล้ว'); break;
     case 'rate': S.rates = { ...S.rates, CNY: +v.CNY || S.rates.CNY, HKD: +v.HKD || S.rates.HKD, src: 'ตั้งเองโดยผู้ใช้', date: nowParts().date }; toast('ตั้งเรทแล้ว'); break;

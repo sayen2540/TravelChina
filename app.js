@@ -315,7 +315,7 @@ function pageMap() {
     <div class="map-tools">${btn(icon('locate') + ' ตำแหน่งของฉัน', 'locate', 'sm')}${btn('แสดงทุกหมุด', 'fitall', 'sm')}</div></div>
   <div class="card"><div class="card-head"><h3>${ui.mapDay ? thDate(ui.mapDay) + ' • ' + esc(days.find(d => d.date === ui.mapDay).title) : 'ทุกสถานที่'}</h3><span class="pill">${pts.length} จุด</span></div>
     <ul class="plist">${pts.map((p, i) => `<li data-action="mapfocus" data-id="${p.id}"><span class="num" style="background:${col(p)}">${ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num}</span><div><b>${esc(p.name)}</b> <span class="zh">${esc(p.zh)}</span><small>${esc(p.note)}${p.route ? '' : ' • จุดเสริม'}</small></div></li>`).join('')}</ul>
-    <p class="tiny">แผนที่ภาษาอังกฤษ: Esri • เปลี่ยนเป็นดาวเทียมหรือภาษาท้องถิ่น (จีน) ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>` + transitCards();
+    <p class="tiny">แผนที่ภาษาอังกฤษ: OpenFreeMap / Esri • เปลี่ยนเป็นดาวเทียมหรือภาษาท้องถิ่น (จีน) ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>` + transitCards();
 }
 function initMap() {
   const el = $('#map'); if (!el || !window.L) { if (el) el.innerHTML = '<div class="map-offline">โหลดแผนที่ไม่ได้</div>'; return; }
@@ -327,7 +327,8 @@ function initMap() {
   const labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
   const satEn = L.layerGroup([sat, labels]);
   const topo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Tiles © Esri, HERE, Garmin, © OpenStreetMap contributors' });
-  topo.addTo(LM); L.control.layers({ 'English': topo, 'English (ถนนเด่น)': esri, 'ดาวเทียม + English': satEn, 'ภาษาท้องถิ่น (OSM 中文)': osm }, { 'เส้นรถไฟ / Metro': rail }, { position: 'topright' }).addTo(LM);
+  const en = englishLayer();
+  (en || topo).addTo(LM); L.control.layers({ ...(en ? { 'English (ทั้งหมด)': en } : {}), 'English + ภูมิประเทศ': topo, 'English (ถนนเด่น)': esri, 'ดาวเทียม + English': satEn, 'ภาษาท้องถิ่น (OSM 中文)': osm }, { 'เส้นรถไฟ / Metro': rail }, { position: 'topright' }).addTo(LM);
   if (ui.rail) rail.addTo(LM);
   LM.on('overlayadd overlayremove', e => { if (e.layer === rail) ui.rail = e.type === 'overlayadd'; });
   const pts = mapPts(); LMarks = {};
@@ -344,6 +345,20 @@ function initMap() {
   fitAll();
   if (meMarker) meMarker = L.marker(meMarker.getLatLng(), { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(LM);
   setTimeout(() => LM && LM.invalidateSize(), 50);
+}
+const EN_TEXT = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin']];
+function englishLayer() {
+  if (!L.maplibreGL || !window.maplibregl || !maplibregl.supported?.({ failIfMajorPerformanceCaveat: false }) && maplibregl.supported) return null;
+  try {
+    const layer = L.maplibreGL({ style: 'https://tiles.openfreemap.org/styles/liberty', attributionControl: false });
+    layer.getAttribution = () => '© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors';
+    layer.on('add', () => {
+      const gl = layer.getMaplibreMap(); if (!gl) return;
+      const toEn = () => gl.getStyle().layers.forEach(l => { const t = l.layout && l.layout['text-field']; if (t && JSON.stringify(t).includes('name')) gl.setLayoutProperty(l.id, 'text-field', EN_TEXT); });
+      if (gl.isStyleLoaded()) toEn(); else gl.once('style.load', toEn);
+    });
+    return layer;
+  } catch { return null; }
 }
 function fitAll() { const pts = mapPts(); if (LM && pts.length) LM.fitBounds(L.latLngBounds(pts.map(p => [p.lat, p.lon])), { padding: [30, 30], maxZoom: 15 }); }
 function locate() {

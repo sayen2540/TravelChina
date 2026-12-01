@@ -26,7 +26,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const nav = [['now', 'ตอนนี้', 'ตอนนี้'], ['home', 'แดชบอร์ด', 'หน้าแรก'], ['plan', 'แผนเที่ยว', 'แผน'], ['map', 'แผนที่', 'แผนที่'], ['travel', 'เดินทาง', 'เดินทาง'], ['food', 'ร้านอาหาร', 'ร้าน'], ['money', 'บัญชี', 'บัญชี'], ['trip', 'ทริปของฉัน', 'ทริป']];
 let page = (location.hash.slice(1) || 'home').split('/')[0];
 if (!nav.some(n => n[0] === page)) page = 'home';
-let ui = { routeCity: 'SZ', routeFrom: '', routeTo: '', rail: false, mapDay: null, day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
+let ui = { routeCity: 'SZ', routeFrom: '', routeTo: '', rail: false, mapDay: null, mapMode: 'google', gFocus: null, day: '', travelTab: 'hk', foodCity: 'all', foodType: 'all', foodFlag: 'all', moneyCur: 'CNY', conv: 100, convCur: 'CNY', phraseLang: 'zh-CN' };
 
 // ---------- time helpers (Asia/Shanghai = Hong Kong time) ----------
 function nowParts() {
@@ -75,7 +75,7 @@ function render() {
   const R = { now: pageNow, home: pageHome, plan: pagePlan, map: pageMap, travel: pageTravel, food: pageFood, money: pageMoney, trip: pageTrip }[page];
   $('#app').innerHTML = R();
   $('#app').focus({ preventScroll: true });
-  if (page === 'map') initMap();
+  if (page === 'map' && ui.mapMode !== 'google') initMap();
 }
 const head = (kicker, title, sub = '') => `<header class="page-head"><p class="kicker">${kicker}</p><h1>${title}</h1>${sub ? `<p class="sub">${sub}</p>` : ''}</header>`;
 
@@ -305,17 +305,26 @@ let LM = null, LMarks = {}, meMarker = null, watchId = null;
 const mapPts = () => ui.mapDay ? mapPoints.filter(p => p.days.includes(ui.mapDay)) : mapPoints;
 const navUrl = (p, app) => app === 'amap' ? `https://uri.amap.com/marker?position=${p.lon},${p.lat}&name=${encodeURIComponent(p.zh || p.name)}&coordinate=wgs84&callnative=1`
   : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}`;
+const gEmbed = () => {
+  const f = mapPoints.find(p => p.id === ui.gFocus), pts = mapPts().filter(p => p.route), ll = p => `${p.lat},${p.lon}`;
+  if (f) return `https://maps.google.com/maps?q=${ll(f)}(${encodeURIComponent(f.name)})&z=16&hl=en&output=embed`;
+  if (ui.mapDay && pts.length > 1) return `https://maps.google.com/maps?saddr=${ll(pts[0])}&daddr=${pts.slice(1).map(ll).join('+to:')}&hl=en&output=embed`;
+  return 'https://maps.google.com/maps?ll=22.42,114.06&z=10&hl=en&output=embed';
+};
+const gDayUrl = () => { const pts = mapPts().filter(p => p.route), ll = p => `${p.lat},${p.lon}`;
+  return `https://www.google.com/maps/dir/?api=1&origin=${ll(pts[0])}&destination=${ll(pts.at(-1))}${pts.length > 2 ? '&waypoints=' + pts.slice(1, -1).map(ll).join('%7C') : ''}`; };
 function pageMap() {
   if (ui.mapDay === null) { const st = dayStatus(); ui.mapDay = st.phase === 'during' ? st.d.date : ''; }
   const pts = mapPts(), col = p => dayColor[ui.mapDay || p.days[0]];
   return head('ONLINE MAP', 'แผนที่ทริป', 'หมุดทุกจุดตามแผน • เส้นทางของแต่ละวัน • กดหมุดเพื่อนำทางด้วย Amap หรือ Google Maps') + `
   <div class="seg" style="margin-bottom:12px">${[['', 'ทั้งหมด'], ...days.map(d => [d.date, d.num + ' ' + d.city])].map(([k, t]) => `<button data-action="mapfilter" data-day="${k}" class="${ui.mapDay === k ? 'on' : ''}">${t}</button>`).join('')}</div>
   ${ui.mapDay ? '' : `<div class="legend">${days.map(d => `<span><i style="background:${dayColor[d.date]}"></i>${d.num} ${d.dow} ${d.city}</span>`).join('')}</div>`}
-  <div class="map-wrap"><div id="map" role="application" aria-label="แผนที่"></div>${navigator.onLine ? '' : '<div class="map-offline">ออฟไลน์อยู่ • แผนที่ต้องใช้อินเทอร์เน็ต</div>'}
-    <div class="map-tools">${btn(icon('locate') + ' ตำแหน่งของฉัน', 'locate', 'sm')}${btn('แสดงทุกหมุด', 'fitall', 'sm')}</div></div>
+  <div class="seg" style="margin-bottom:12px">${[['google', 'Google Maps'], ['app', 'แผนที่แอป (หมุดทุกจุด)']].map(([k, t]) => `<button data-action="mapmode" data-mode="${k}" class="${ui.mapMode === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+  <div class="map-wrap">${ui.mapMode === 'google' ? `<iframe id="gmap" src="${gEmbed()}" title="Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>` : '<div id="map" role="application" aria-label="แผนที่"></div>'}${navigator.onLine ? '' : '<div class="map-offline">ออฟไลน์อยู่ • แผนที่ต้องใช้อินเทอร์เน็ต</div>'}
+    <div class="map-tools">${ui.mapMode === 'google' ? (ui.gFocus ? btn('ดูเส้นทางทั้งวัน', 'gclear', 'sm') : '') + (ui.mapDay ? `<a class="btn sm" href="${gDayUrl()}" target="_blank" rel="noopener">เปิดในแอป Google Maps</a>` : '') : btn(icon('locate') + ' ตำแหน่งของฉัน', 'locate', 'sm') + btn('แสดงทุกหมุด', 'fitall', 'sm')}</div></div>
   <div class="card"><div class="card-head"><h3>${ui.mapDay ? thDate(ui.mapDay) + ' • ' + esc(days.find(d => d.date === ui.mapDay).title) : 'ทุกสถานที่'}</h3><span class="pill">${pts.length} จุด</span></div>
     <ul class="plist">${pts.map((p, i) => `<li data-action="mapfocus" data-id="${p.id}"><span class="num" style="background:${col(p)}">${ui.mapDay ? i + 1 : days.find(d => d.date === p.days[0]).num}</span><div><b>${esc(p.name)}</b> <span class="zh">${esc(p.zh)}</span><small>${esc(p.note)}${p.route ? '' : ' • จุดเสริม'}</small></div></li>`).join('')}</ul>
-    <p class="tiny">แผนที่ภาษาอังกฤษ: OpenFreeMap / Esri • เปลี่ยนเป็นดาวเทียมหรือภาษาท้องถิ่น (จีน) ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap</p></div>` + transitCards();
+    <p class="tiny">${ui.mapMode === 'google' ? 'Google Maps: เลือกวันเพื่อดูเส้นทาง กดชื่อสถานที่เพื่อดูตำแหน่ง • ในจีนแผ่นดินใหญ่ Google ใช้ไม่ได้ถ้าไม่มี VPN/eSIM ต่างประเทศ ให้สลับเป็นแผนที่แอป' : 'แผนที่ภาษาอังกฤษ: OpenFreeMap / Esri • เปลี่ยนเป็นดาวเทียมหรือภาษาท้องถิ่น (จีน) ได้ที่มุมขวาบน • ในจีนแผ่นดินใหญ่ถ้าแผนที่โหลดช้า ให้กดนำทางด้วย Amap'}</p></div>` + transitCards();
 }
 function initMap() {
   const el = $('#map'); if (!el || !window.L) { if (el) el.innerHTML = '<div class="map-offline">โหลดแผนที่ไม่ได้</div>'; return; }
@@ -392,11 +401,13 @@ document.addEventListener('click', e => {
   switch (a) {
     case 'goto': go(b.dataset.page); break;
     case 'mapday': ui.mapDay = b.dataset.day; go('map'); break;
-    case 'mapfilter': ui.mapDay = b.dataset.day; render(); break;
-    case 'mapfocus': { const m = LMarks[id]; if (m) { LM.setView(m.getLatLng(), 16); m.openPopup(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } break; }
+    case 'mapfilter': ui.mapDay = b.dataset.day; ui.gFocus = null; render(); break;
+    case 'mapmode': ui.mapMode = b.dataset.mode; ui.gFocus = null; render(); break;
+    case 'gclear': ui.gFocus = null; render(); break;
+    case 'mapfocus': { if (ui.mapMode === 'google') { ui.gFocus = id; render(); $('#gmap')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); break; } const m = LMarks[id]; if (m) { LM.setView(m.getLatLng(), 16); m.openPopup(); $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' }); } break; }
     case 'locate': locate(); break;
     case 'routecity': ui.routeCity = b.dataset.city; keepRoute(); render(); break;
-    case 'railoverlay': if ($('#modal').open) $('#modal').close(); ui.rail = true; ui.mapDay = ''; go('map'); break;
+    case 'railoverlay': if ($('#modal').open) $('#modal').close(); ui.rail = true; ui.mapDay = ''; ui.mapMode = 'app'; go('map'); break;
     case 'railmaps': modal(`<h2>แผนที่รถไฟ</h2><div class="grid railgrid">${railMaps.map(([k, t, d, links]) => `<div class="card railcard ${k}"><h3>${t}</h3><p class="muted">${d}</p><div class="row wrap">${links.map(l => ext(l[0], l[1], 'sm')).join('')}</div></div>`).join('')}</div><div class="row">${btn(icon('map') + ' ดูเส้นรถไฟบนแผนที่ในแอป', 'railoverlay', 'primary')}</div><p class="tiny">แผนที่ในแอปแสดงเส้นรถไฟจาก OpenRailwayMap ทั้งสองเมือง (ต้องใช้อินเทอร์เน็ต)</p>`); break;
     case 'fitall': fitAll(); break;
     case 'goday': case 'day': ui.day = b.dataset.day; a === 'goday' ? go('plan') : render(); break;
